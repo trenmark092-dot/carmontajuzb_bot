@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import os
 from pathlib import Path
 
@@ -38,16 +39,27 @@ WEBHOOK_BASE_URL = (
     os.getenv("WEBHOOK_URL", "").strip()
     or os.getenv("RENDER_EXTERNAL_URL", "").strip()
 ).rstrip("/")
-# Render's Blueprint generateValue creates a Base64 secret. Telegram's
-# setWebhook secret_token accepts only [A-Za-z0-9_-], so derive a stable
-# 64-character hexadecimal token for Telegram and webhook-header validation.
-# Keep WEBHOOK_SECRET itself private; never log either value.
-WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "").strip()
-TELEGRAM_WEBHOOK_SECRET = (
-    hashlib.sha256(WEBHOOK_SECRET.encode("utf-8")).hexdigest()
-    if WEBHOOK_SECRET
-    else ""
-)
+
+# WEBHOOK_SECRET is recommended as a separately generated Render secret, but
+# it is optional so an existing Render service does not crash when the variable
+# was not created/imported from render.yaml. Telegram only accepts [A-Za-z0-9_-]
+# in secret_token. Hash the configured value to a stable, valid hex string. If
+# no value was configured, derive a stable fallback from the private bot token.
+# The same value is used for setWebhook and incoming header validation.
+_WEBHOOK_SECRET_SOURCE = os.getenv("WEBHOOK_SECRET", "").strip()
+if _WEBHOOK_SECRET_SOURCE:
+    TELEGRAM_WEBHOOK_SECRET = hashlib.sha256(
+        _WEBHOOK_SECRET_SOURCE.encode("utf-8")
+    ).hexdigest()
+elif BOT_TOKEN:
+    TELEGRAM_WEBHOOK_SECRET = hmac.new(
+        BOT_TOKEN.encode("utf-8"),
+        b"portfolio-order-bot:webhook-secret:v1",
+        hashlib.sha256,
+    ).hexdigest()
+else:
+    TELEGRAM_WEBHOOK_SECRET = ""
+
 PORT = int(os.getenv("PORT", "10000"))
 
 

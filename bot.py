@@ -47,11 +47,6 @@ if not settings.BOT_TOKEN:
         "и укажите токен, полученный у @BotFather."
     )
 
-if settings.WEBHOOK_BASE_URL and not settings.WEBHOOK_SECRET:
-    raise RuntimeError(
-        "Для webhook-режима задайте WEBHOOK_SECRET в переменных окружения."
-    )
-
 # Conversation states for the order form.
 CHOOSE_SERVICE, DESCRIPTION, BUDGET, DEADLINE, CONTACT, CONFIRM = range(6)
 DRAFT_KEY = "order_draft"
@@ -842,5 +837,5 @@ if __name__ == "__main__":
 
         uvicorn.run(api, host="0.0.0.0", port=settings.PORT, log_level="info")
     else:
-        logger.info("Запуск в локальном режиме polling. Для Render задайте WEBHOOK_SECRET.")
+        logger.info("Запуск в локальном режиме polling. На Render webhook-секрет формируется автоматически, даже если WEBHOOK_SECRET не задан.")
         application.run_polling(allowed_updates=Update.ALL_TYPES)
