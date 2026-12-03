@@ -787,7 +787,7 @@ async def lifespan(_api: FastAPI):
         webhook_url = f"{settings.WEBHOOK_BASE_URL}/telegram/webhook"
         await application.bot.set_webhook(
             url=webhook_url,
-            secret_token=settings.WEBHOOK_SECRET,
+            secret_token=settings.TELEGRAM_WEBHOOK_SECRET,
             allowed_updates=Update.ALL_TYPES,
             drop_pending_updates=False,
         )
@@ -814,7 +814,9 @@ async def health() -> dict[str, str]:
 @api.post("/telegram/webhook")
 async def telegram_webhook(request: Request) -> JSONResponse:
     received_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
-    if not settings.WEBHOOK_SECRET or not hmac.compare_digest(received_secret, settings.WEBHOOK_SECRET):
+    if not settings.TELEGRAM_WEBHOOK_SECRET or not hmac.compare_digest(
+        received_secret, settings.TELEGRAM_WEBHOOK_SECRET
+    ):
         raise HTTPException(status_code=403, detail="Forbidden")
 
     try:

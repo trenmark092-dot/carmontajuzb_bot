@@ -14,5 +14,7 @@ services:
         sync: false
       - key: WEBHOOK_SECRET
         generateValue: true
+      - key: WEB_CONCURRENCY
+        value: "1"
       - key: DATABASE_URL
         sync: false

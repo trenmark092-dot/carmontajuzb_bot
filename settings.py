@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -37,7 +38,16 @@ WEBHOOK_BASE_URL = (
     os.getenv("WEBHOOK_URL", "").strip()
     or os.getenv("RENDER_EXTERNAL_URL", "").strip()
 ).rstrip("/")
+# Render's Blueprint generateValue creates a Base64 secret. Telegram's
+# setWebhook secret_token accepts only [A-Za-z0-9_-], so derive a stable
+# 64-character hexadecimal token for Telegram and webhook-header validation.
+# Keep WEBHOOK_SECRET itself private; never log either value.
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "").strip()
+TELEGRAM_WEBHOOK_SECRET = (
+    hashlib.sha256(WEBHOOK_SECRET.encode("utf-8")).hexdigest()
+    if WEBHOOK_SECRET
+    else ""
+)
 PORT = int(os.getenv("PORT", "10000"))
 
 
